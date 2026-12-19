@@ -1,0 +1,137 @@
+# ПЕЧАТЬ 7 — ОРАКУЛ
+# Оракул говорит с теми, кто стучится правильно.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alpha-page
+  labels:
+    quest: seal-7
+data:
+  index.html: |
+    <html><body style="background:#0a0a0a;color:#33ff33;font-family:monospace;padding:2em">
+    <h1>ПЕЧАТЬ 7 СНЯТА</h1>
+    <p>ФРАГМЕНТ VII: helix</p>
+    <p>KUBE</p></body></html>
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: beta-page
+  labels:
+    quest: seal-7
+data:
+  index.html: |
+    <html><body style="background:#0a0a0a;color:#33ff33;font-family:monospace;padding:2em">
+    <h1>СЛОВО ОРАКУЛА</h1>
+    <p>Ты снял седьмую печать, но путь не окончен:</p>
+    <p>миров больше, чем один. Ищи потерянную страницу</p>
+    <p>между пространствами.</p>
+    <p>KUBE</p></body></html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alpha
+  labels:
+    quest: seal-7
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alpha
+  template:
+    metadata:
+      labels:
+        app: alpha
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: page
+          configMap:
+            name: alpha-page
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beta
+  labels:
+    quest: seal-7
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: beta
+  template:
+    metadata:
+      labels:
+        app: beta
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: page
+          configMap:
+            name: beta-page
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alpha-svc
+  labels:
+    quest: seal-7
+spec:
+  selector:
+    app: alpha
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: beta-svc
+  labels:
+    quest: seal-7
+spec:
+  selector:
+    app: beta
+  ports:
+    - port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kube-ingress
+  labels:
+    quest: seal-7
+  annotations:
+    # оракулу нужны не пути, а корни: /alpha/... → / на alpha-svc
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kube.quest
+      http:
+        paths:
+          - path: /alpa
+            pathType: Prefix
+            backend:
+              service:
+                name: alpha-svc
+                port:
+                  number: 80
+          - path: /beta
+            pathType: Prefix
+            backend:
+              service:
+                name: beta-svc
+                port:
+                  number: 80
